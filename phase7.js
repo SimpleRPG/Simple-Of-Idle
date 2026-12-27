@@ -1081,6 +1081,24 @@ function phase7UpperPrestigeGain() {
   );
 }
 
+function phase7UpperPrestigeRequirement() {
+  const researchComplete = Boolean(state.phase7?.upperPrestige?.unlocked);
+  const defeatedBosses = Array.isArray(state.phase7?.defeatedBosses)
+    ? state.phase7.defeatedBosses
+    : [];
+  const bossDefeated =
+    defeatedBosses.includes("ether-overseer") ||
+    defeatedBosses.includes("infinity-sovereign");
+  const resetAvailable = typeof phase6ResetNormalProgress === "function";
+
+  return {
+    researchComplete,
+    bossDefeated,
+    resetAvailable,
+    available: researchComplete && bossDefeated && resetAvailable
+  };
+}
+
 const PHASE7_UPPER_NODES = [
   {
     id: "world-mastery",
@@ -1137,15 +1155,20 @@ function phase7DoUpperPrestige() {
   phase7EnsureState();
   phase7RefreshUnlocks();
 
-  if (!state.phase7.upperPrestige.unlocked) {
-    addLog("上位プレステージはまだ解禁されていない。");
+  const requirement = phase7UpperPrestigeRequirement();
+
+  if (!requirement.researchComplete) {
+    addLog("上位プレステージには「無限研究」の完了が必要。");
     return;
   }
 
-  if (!state.phase7.defeatedBosses.includes("ether-overseer") &&
-      !state.phase7.defeatedBosses.includes("infinity-sovereign")) {
-    addLog("上位プレステージには新世界ボスの撃破が必要。");
+  if (!requirement.bossDefeated) {
+    addLog("上位プレステージにはエーテル以上のボス撃破が必要。");
     return;
+  }
+
+  if (!requirement.resetAvailable) {
+    throw new Error("Phase 6の正規リセット処理が読み込まれていません。");
   }
 
   const gain = phase7UpperPrestigeGain();
@@ -1157,9 +1180,7 @@ function phase7DoUpperPrestige() {
 
   // 通常進行のリセット範囲はPhase 6の正規処理へ統一する。
   // Phase 7固有の世界・研究・図鑑・恒久上位成長は保持する。
-  if (typeof phase6ResetNormalProgress === "function") {
-    phase6ResetNormalProgress();
-  }
+  phase6ResetNormalProgress();
 
   phase7EnsureState();
   phase7IntegrateExistingSystems();
@@ -1530,9 +1551,17 @@ function phase7RenderPrestige() {
   const root = document.getElementById("phase7PrestigePanel");
   if (!root) return;
 
-  const unlocked = state.phase7.upperPrestige.unlocked;
+  const requirement = phase7UpperPrestigeRequirement();
+  const unlocked = requirement.researchComplete;
   const points = Number(state.phase7.upperPrestige.points) || 0;
   const count = Number(state.phase7.upperPrestige.count) || 0;
+  const requirementText = [
+    `無限研究: ${requirement.researchComplete ? "完了" : "未完了"}`,
+    `エーテル以上のボス: ${requirement.bossDefeated ? "撃破済み" : "未撃破"}`,
+    ...(!requirement.resetAvailable
+      ? ["通常進行の正規リセット処理が利用できません。"]
+      : [])
+  ].join(" / ");
 
   document.getElementById("phase7PrestigeStatus").textContent =
     unlocked ? `${count}回 / ${points} UP` : "未解禁";
@@ -1540,14 +1569,13 @@ function phase7RenderPrestige() {
   root.innerHTML = `
     <div class="phase7-card ${unlocked ? "" : "locked"}">
       <strong>${unlocked ? "∞ 上位プレステージ" : "🔒 上位プレステージ"}</strong>
-      <small>${unlocked
-        ? "エーテル以上のボス撃破後に周回し、上位ポイントを恒久成長へ振り分けます。"
-        : "「無限研究」とエーテル以上のボス撃破が必要です。"
-      }</small>
+      <small>${requirementText}</small>
       ${unlocked ? `
         <span class="phase7-chip">上位ポイント ${points}</span>
         <button class="primary-button"
-          data-phase7-action="prestige">上位プレステージする</button>
+          data-phase7-action="prestige"
+          ${requirement.available ? "" : "disabled"}
+        >上位プレステージする</button>
         <div class="phase7-list" style="margin-top:10px">
           ${PHASE7_UPPER_NODES.map(node => {
             const level = Number(
