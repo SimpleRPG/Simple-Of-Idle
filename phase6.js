@@ -327,11 +327,21 @@ function phase6AwakeningRequirement() {
     1,
     5 - Math.floor(Number(rebirthEffects.prestige) || 0)
   );
+  const rebirthCount = Math.max(0, Number(state.phase6.rebirthCount) || 0);
+  const treePoints = phase6TotalTreePoints(
+    PHASE6_REBIRTH_NODES,
+    state.phase6.rebirthSpent
+  );
+  const requiredTreePoints = 5;
 
   return {
     unlocked:
-      state.phase6.rebirthCount >= requiredRebirths &&
-      phase6TotalTreePoints(PHASE6_REBIRTH_NODES, state.phase6.rebirthSpent) >= 5
+      rebirthCount >= requiredRebirths &&
+      treePoints >= requiredTreePoints,
+    requiredRebirths,
+    rebirthCount,
+    treePoints,
+    requiredTreePoints
   };
 }
 
@@ -344,11 +354,21 @@ function phase6TranscendenceRequirement() {
     1,
     5 - Math.floor(Number(awakeningEffects.prestige) || 0)
   );
+  const awakeningCount = Math.max(0, Number(state.phase6.awakeningCount) || 0);
+  const treePoints = phase6TotalTreePoints(
+    PHASE6_AWAKENING_NODES,
+    state.phase6.awakeningSpent
+  );
+  const requiredTreePoints = 5;
 
   return {
     unlocked:
-      state.phase6.awakeningCount >= requiredAwakenings &&
-      phase6TotalTreePoints(PHASE6_AWAKENING_NODES, state.phase6.awakeningSpent) >= 5
+      awakeningCount >= requiredAwakenings &&
+      treePoints >= requiredTreePoints,
+    requiredAwakenings,
+    awakeningCount,
+    treePoints,
+    requiredTreePoints
   };
 }
 
@@ -652,16 +672,16 @@ function phase6Render() {
         <small>現在の転生進行から獲得できる覚醒ポイント</small>
       </div>
       <div class="stats-list">
-        <div><span>必要転生回数</span><b>5回</b></div>
-        <div><span>現在転生回数</span><b>${state.phase6.rebirthCount}</b></div>
-        <div><span>転生ツリー取得</span><b>${phase6TotalTreePoints(PHASE6_REBIRTH_NODES, state.phase6.rebirthSpent)}</b></div>
+        <div><span>必要転生回数</span><b>${awakeningReq.requiredRebirths}回</b></div>
+        <div><span>現在転生回数</span><b>${awakeningReq.rebirthCount}</b></div>
+        <div><span>転生ツリー取得</span><b>${awakeningReq.treePoints} / ${awakeningReq.requiredTreePoints}ポイント</b></div>
       </div>
       <button
         class="primary-button"
         data-phase6-action="awakening"
         ${!state.phase6.unlocked.awakening ? "disabled" : ""}
       >覚醒する</button>
-      ${!state.phase6.unlocked.awakening ? `<small>条件: 転生5回以上 + 転生ツリー5ポイント以上</small>` : ""}
+      ${!state.phase6.unlocked.awakening ? `<small>条件: 転生${awakeningReq.requiredRebirths}回以上 + 転生ツリー${awakeningReq.requiredTreePoints}ポイント以上</small>` : ""}
     </div>
   `;
 
@@ -672,16 +692,16 @@ function phase6Render() {
         <small>現在の覚醒進行から獲得できる超越ポイント</small>
       </div>
       <div class="stats-list">
-        <div><span>必要覚醒回数</span><b>5回</b></div>
-        <div><span>現在覚醒回数</span><b>${state.phase6.awakeningCount}</b></div>
-        <div><span>覚醒ツリー取得</span><b>${phase6TotalTreePoints(PHASE6_AWAKENING_NODES, state.phase6.awakeningSpent)}</b></div>
+        <div><span>必要覚醒回数</span><b>${transcendenceReq.requiredAwakenings}回</b></div>
+        <div><span>現在覚醒回数</span><b>${transcendenceReq.awakeningCount}</b></div>
+        <div><span>覚醒ツリー取得</span><b>${transcendenceReq.treePoints} / ${transcendenceReq.requiredTreePoints}ポイント</b></div>
       </div>
       <button
         class="primary-button"
         data-phase6-action="transcendence"
         ${!state.phase6.unlocked.transcendence ? "disabled" : ""}
       >超越する</button>
-      ${!state.phase6.unlocked.transcendence ? `<small>条件: 覚醒5回以上 + 覚醒ツリー5ポイント以上</small>` : ""}
+      ${!state.phase6.unlocked.transcendence ? `<small>条件: 覚醒${transcendenceReq.requiredAwakenings}回以上 + 覚醒ツリー${transcendenceReq.requiredTreePoints}ポイント以上</small>` : ""}
     </div>
   `;
 
