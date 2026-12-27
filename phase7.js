@@ -1281,9 +1281,10 @@ function phase7PatchProduction() {
           baseAmount * multiplier,
           ...args
         );
+        const acceptedAmount = Math.max(0, Number(result) || 0);
         state.phase3.produced[id] =
           (Number(state.phase3.produced[id]) || 0) +
-          baseAmount * (multiplier - 1);
+          acceptedAmount - baseAmount;
         return result;
       };
 
