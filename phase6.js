@@ -464,6 +464,29 @@ function phase6ResetNormalProgress() {
     state.phase4.defeatedBosses = [];
     state.phase4.clearedDungeons = {};
     state.phase4.eventLog = [];
+
+    // Phase 7の恒久記録は保持し、Phase 4の共有記録だけを再構築する。
+    if (state.phase7 && typeof state.phase7 === "object") {
+      const clearedDungeons = Array.isArray(state.phase7.clearedDungeons)
+        ? state.phase7.clearedDungeons
+        : [];
+      clearedDungeons.forEach(id => {
+        if (typeof id === "string" && id) {
+          state.phase4.clearedDungeons[`phase7:${id}`] = true;
+        }
+      });
+
+      const defeatedBosses = Array.isArray(state.phase7.defeatedBosses)
+        ? state.phase7.defeatedBosses
+        : [];
+      defeatedBosses.forEach(id => {
+        if (typeof id !== "string" || !id) return;
+        const progressId = `phase7:${id}`;
+        if (!state.phase4.defeatedBosses.includes(progressId)) {
+          state.phase4.defeatedBosses.push(progressId);
+        }
+      });
+    }
   }
 
   if (state.base) {
