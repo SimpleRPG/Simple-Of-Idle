@@ -5,6 +5,7 @@ const PHASE4_DEFAULT = {
   selectedMap: "village",
   mode: "map",
   lastProcessedAt: Date.now(),
+  eventTimeRemainder: 0,
   mapProgress: 0,
   dungeonProgress: 0,
   bossProgress: {},
@@ -292,6 +293,12 @@ function phase4EnsureState() {
 
   state.phase4.lastProcessedAt =
     Number(state.phase4.lastProcessedAt) || Date.now();
+
+  const savedEventTimeRemainder = Number(state.phase4.eventTimeRemainder);
+  state.phase4.eventTimeRemainder =
+    Number.isFinite(savedEventTimeRemainder) && savedEventTimeRemainder >= 0
+      ? savedEventTimeRemainder % 60
+      : 0;
 
   const savedMap = PHASE4_MAPS.find(
     map => map.id === savedMapId && Number.isInteger(map.zoneIndex)
@@ -812,6 +819,13 @@ function phase4ProcessOffline() {
   const elapsed = Math.max(0, (now - previous) / 1000);
   const capped = Math.min(elapsed, 12 * 60 * 60);
 
+  // 60秒ごとのイベント抽選に、10秒周期の更新間で生じた端数秒を持ち越す。
+  const accumulatedEventSeconds =
+    Math.max(0, Number(state.phase4.eventTimeRemainder) || 0) + capped;
+  const eventRolls = Math.floor(accumulatedEventSeconds / 60);
+  state.phase4.eventTimeRemainder =
+    accumulatedEventSeconds - eventRolls * 60;
+
   // 発見処理はphase4Render()を再度呼ぶため、副作用より先に時間を確定する。
   // これにより同じオフライン区間の研究・活動・イベント処理を再入時に二重適用しない。
   state.phase4.lastProcessedAt = now;
@@ -820,7 +834,6 @@ function phase4ProcessOffline() {
     phase4ProcessResearch(capped);
     phase4ProcessActivity(capped);
 
-    const eventRolls = Math.floor(capped / 60);
     for (let i = 0; i < eventRolls; i++) {
       phase4RollRandomEvent();
     }

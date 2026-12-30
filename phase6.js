@@ -451,6 +451,7 @@ function phase6ResetNormalProgress() {
     state.phase4.selectedMap = "village";
     state.phase4.mode = "map";
     state.phase4.lastProcessedAt = Date.now();
+    state.phase4.eventTimeRemainder = 0;
     state.phase4.activeResearch = null;
     state.phase4.activeActivity = null;
     state.phase4.researchPoints = 0;

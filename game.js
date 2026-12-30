@@ -730,9 +730,9 @@ function guildStats() {
     defense: 0,
     speed: 0,
     critical: 0,
-    xpMultiplier: 1,
-    goldMultiplier: 1,
-    battleSpeed: 1,
+    xpMultiplier: 0,
+    goldMultiplier: 0,
+    battleSpeed: 0,
     adventurers: state.adventurers.length
   };
 
@@ -742,6 +742,9 @@ function guildStats() {
     total.defense += stats.defense;
     total.speed += stats.speed;
     total.critical += stats.critical;
+    total.xpMultiplier += Math.max(0.1, Number(stats.xpMultiplier) || 1);
+    total.goldMultiplier += Math.max(0.1, Number(stats.goldMultiplier) || 1);
+    total.battleSpeed += Math.max(0.1, Number(stats.battleSpeed) || 1);
   });
 
   const count = Math.max(1, state.adventurers.length);
@@ -749,9 +752,18 @@ function guildStats() {
   total.defense = Math.floor(total.defense);
   total.speed = total.speed / count;
   total.critical = total.critical / count;
-  total.xpMultiplier = 1 + (total.speed - 1) * 0.05;
-  total.goldMultiplier = 1 + Math.max(0, total.critical - 0.05);
-  total.battleSpeed = 1;
+
+  // 既存の探索速度由来XP補正・クリティカル由来Gold補正を残し、
+  // 冒険者ごとの恒久・職業・スキル倍率をパーティー平均で反映する。
+  total.xpMultiplier = Math.max(
+    0.1,
+    (1 + (total.speed - 1) * 0.05) * (total.xpMultiplier / count)
+  );
+  total.goldMultiplier = Math.max(
+    0.1,
+    (1 + Math.max(0, total.critical - 0.05)) * (total.goldMultiplier / count)
+  );
+  total.battleSpeed = Math.max(0.1, total.battleSpeed / count);
 
   return total;
 }
@@ -1163,7 +1175,6 @@ function renderEquipmentList(adventurer, enhanced = false) {
 
 function renderHome() {
   const leader = selectedAdventurer();
-  const stats = adventurerStats(leader);
   const guild = guildStats();
   const zone = ZONES[state.zoneIndex];
 
@@ -1189,7 +1200,7 @@ function renderHome() {
   document.getElementById("defense").textContent = guild.defense;
   document.getElementById("speed").textContent = guild.speed.toFixed(2);
   document.getElementById("critical").textContent = `${(guild.critical * 100).toFixed(1)}%`;
-  document.getElementById("xpMultiplier").textContent = `${stats.xpMultiplier.toFixed(2)}x`;
+  document.getElementById("xpMultiplier").textContent = `${guild.xpMultiplier.toFixed(2)}x`;
   document.getElementById("goldMultiplier").textContent = `${guild.goldMultiplier.toFixed(2)}x`;
 
   document.getElementById("zoneName").textContent = zone.name;
