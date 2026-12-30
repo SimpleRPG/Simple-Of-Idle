@@ -121,6 +121,8 @@ p, small { color: var(--muted); }
   font-weight: 700;
 }
 
+.tab[hidden] { display: none; }
+
 .tab.active {
   border-color: var(--accent);
   background: rgba(114,214,161,.12);

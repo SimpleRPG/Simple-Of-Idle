@@ -382,6 +382,9 @@ function phase6RefreshUnlocks() {
   state.phase6.unlocked.rebirth ||= rebirth.unlocked;
   state.phase6.unlocked.awakening ||= awakening.unlocked;
   state.phase6.unlocked.transcendence ||= transcendence.unlocked;
+
+  const tab = document.querySelector('.tab[data-tab="phase6"]');
+  if (tab) tab.hidden = !state.phase6.unlocked.rebirth;
 }
 
 function phase6RebirthGain() {

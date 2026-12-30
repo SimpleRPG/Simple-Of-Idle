@@ -587,6 +587,11 @@ function phase7RefreshUnlocks() {
       state.phase7.unlockedRecipes.push(recipe.id);
     }
   });
+
+  const tab = document.querySelector('.tab[data-tab="phase7"]');
+  if (tab) {
+    tab.hidden = !state.phase7.discoveredWorlds.some(id => id !== "origin");
+  }
 }
 
 function phase7ProcessOffline(seconds) {
