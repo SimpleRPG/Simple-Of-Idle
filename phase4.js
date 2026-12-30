@@ -287,7 +287,7 @@ function phase4EnsureState() {
       ? state.phase4.defeatedBosses
       : [],
     eventLog: Array.isArray(state.phase4.eventLog)
-      ? state.phase4.eventLog
+      ? state.phase4.eventLog.filter(entry => entry && typeof entry === "object" && !Array.isArray(entry))
       : []
   };
 
@@ -1059,7 +1059,7 @@ function phase4RenderEvents() {
 
   root.innerHTML = state.phase4.eventLog.slice(0, 8).map(entry => {
     const event = PHASE4_EVENTS.find(item => item.id === entry.id);
-    return `<div class="phase4-card"><div><strong>${event?.icon || "✨"} ${entry.name}</strong><small>${new Date(entry.time).toLocaleString("ja-JP")}</small></div></div>`;
+    return `<div class="phase4-card"><div><strong>${event?.icon || "✨"} ${event?.name || "不明なイベント"}</strong><small>${new Date(entry.time).toLocaleString("ja-JP")}</small></div></div>`;
   }).join("");
 }
 

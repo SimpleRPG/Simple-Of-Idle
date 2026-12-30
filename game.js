@@ -189,9 +189,19 @@ const startupOfflineSeconds = Math.max(
 );
 let lastTick = Date.now();
 let saveTimer = 0;
+let skipSaveDuringReload = false;
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+function escapeHTML(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function createErrorSafeRetry(operation) {
@@ -332,7 +342,7 @@ function runErrorSafeOperation(phase, operation, file, callback, options = {}) {
 function normalizeAdventurer(adventurer, fallbackId) {
   const result = {
     id: Number(adventurer?.id) || fallbackId,
-    name: adventurer?.name || `冒険者 ${fallbackId}`,
+    name: String(adventurer?.name || `冒険者 ${fallbackId}`).slice(0, 48),
     level: Math.max(1, Number(adventurer?.level) || 1),
     xp: Math.max(0, Number(adventurer?.xp) || 0),
     // Phase 7職業はgame.jsより後に登録されるため、
@@ -343,7 +353,9 @@ function normalizeAdventurer(adventurer, fallbackId) {
     skillPoints: Math.max(0, Number(adventurer?.skillPoints) || 0),
     skills: { power: 0, guard: 0, quick: 0, fortune: 0, ...(adventurer?.skills || {}) },
     tree: { ...(adventurer?.tree || {}) },
-    equipment: Array.isArray(adventurer?.equipment) ? adventurer.equipment : []
+    equipment: Array.isArray(adventurer?.equipment)
+      ? adventurer.equipment.filter(item => item && typeof item === "object" && !Array.isArray(item))
+      : []
   };
 
   Object.keys(SKILLS).forEach(id => {
@@ -413,6 +425,9 @@ function normalizeSavedState(saved) {
     Math.min(ZONES.length - 1, Math.floor(Number(merged.zoneIndex) || 0))
   );
   merged.battleProgress = normalizeBattleProgress(merged.battleProgress);
+  merged.logs = Array.isArray(saved.logs)
+    ? saved.logs.slice(0, 30).map(entry => String(entry ?? "").slice(0, 500))
+    : clone(DEFAULT_STATE.logs);
   merged.version = 2;
   return merged;
 }
@@ -481,6 +496,9 @@ function loadState() {
 }
 
 function saveState() {
+  // 読込・リセット後の再読み込みで旧メモリ状態を保存しない。
+  if (skipSaveDuringReload) return;
+
   const savedAt = Date.now();
   const serialized = JSON.stringify({
     ...state,
@@ -517,6 +535,16 @@ function saveState() {
       file: errorContext.file || "game.js"
     });
     // 保存失敗を成功扱いにせず、呼び出し元のスナップショット復元・再試行へ渡す。
+    throw error;
+  }
+}
+
+function reloadWithoutSaving() {
+  skipSaveDuringReload = true;
+  try {
+    location.reload();
+  } catch (error) {
+    skipSaveDuringReload = false;
     throw error;
   }
 }
@@ -570,7 +598,7 @@ function importSaveFile(file) {
         localStorage.removeItem(LEGACY_SAVE_KEY);
 
         alert("セーブデータを読み込みました。ゲームを再読み込みします。");
-        location.reload();
+        reloadWithoutSaving();
         resolve();
       } catch (error) {
         const rollbackFailures = [];
@@ -617,7 +645,7 @@ function resetSave() {
   localStorage.removeItem(SAVE_KEY);
   localStorage.removeItem(SAVE_BACKUP_KEY);
   localStorage.removeItem(LEGACY_SAVE_KEY);
-  location.reload();
+  reloadWithoutSaving();
 }
 
 function deleteLegacySave() {
@@ -1155,17 +1183,17 @@ function renderEquipmentList(adventurer, enhanced = false) {
   }
 
   return adventurer.equipment.slice(-8).reverse().map(item => {
-    const level = item.enhance || 0;
+    const level = Math.max(0, Math.floor(Number(item.enhance) || 0));
     const value = Math.floor(equipmentValue(item) * (item.enhanceMultiplier || 1));
     const action = enhanced
-      ? `<button class="small-button" data-action="enhance" data-adventurer="${adventurer.id}" data-item="${item.id}" ${state.gold < equipmentEnhanceCost(item) ? "disabled" : ""}>+${level} → +${level + 1}<br>${equipmentEnhanceCost(item).toLocaleString()}G</button>`
+      ? `<button class="small-button" data-action="enhance" data-adventurer="${adventurer.id}" data-item="${escapeHTML(item.id)}" ${state.gold < equipmentEnhanceCost(item) ? "disabled" : ""}>+${level} → +${level + 1}<br>${equipmentEnhanceCost(item).toLocaleString()}G</button>`
       : `<b>+${value}</b>`;
 
     return `
       <div class="equipment">
         <div>
-          <strong>${item.name}</strong>
-          <small>${item.slot} / Lv.${item.level} / 強化 +${level}</small>
+          <strong>${escapeHTML(item.name)}</strong>
+          <small>${escapeHTML(item.slot)} / Lv.${escapeHTML(item.level)} / 強化 +${level}</small>
         </div>
         ${action}
       </div>
@@ -1226,7 +1254,7 @@ function renderHome() {
   document.getElementById("equipmentList").innerHTML = renderEquipmentList(leader);
 
   document.getElementById("log").innerHTML = state.logs.map(
-    entry => `<div class="log-entry">${entry}</div>`
+    entry => `<div class="log-entry">${escapeHTML(entry)}</div>`
   ).join("");
 
   renderRoadmap();
@@ -1268,7 +1296,7 @@ function renderAdventurers() {
     return `
       <div class="adventurer-card">
         <div>
-          <strong>${jobDefinition(adventurer).icon} ${adventurer.name}</strong>
+          <strong>${jobDefinition(adventurer).icon} ${escapeHTML(adventurer.name)}</strong>
           <small>Lv.${adventurer.level} / ${jobDefinition(adventurer).name} / XP ${Math.floor(adventurer.xp).toLocaleString()} / ${required.toLocaleString()}</small>
           <div class="adventurer-meta">
             <span class="meta-chip">ATK ${stats.attack}</span>
