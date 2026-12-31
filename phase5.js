@@ -152,6 +152,33 @@ function phase5EnsureState() {
   };
   state.phase5.version = PHASE5_VERSION;
 
+  // 外部JSON由来の図鑑数値を数値へ正規化し、HTML文字列の混入を防ぐ。
+  Object.entries(state.phase5.equipment).forEach(([id, record]) => {
+    const normalized = record && typeof record === "object" && !Array.isArray(record)
+      ? { ...record }
+      : {};
+    const count = Number(normalized.count);
+    const bestEnhance = Number(normalized.bestEnhance);
+    normalized.count = Number.isFinite(count)
+      ? Math.max(0, Math.floor(count))
+      : 0;
+    normalized.bestEnhance = Number.isFinite(bestEnhance)
+      ? Math.max(0, Math.floor(bestEnhance))
+      : 0;
+    state.phase5.equipment[id] = normalized;
+  });
+
+  Object.entries(state.phase5.materials).forEach(([id, record]) => {
+    const normalized = record && typeof record === "object" && !Array.isArray(record)
+      ? { ...record }
+      : {};
+    const highestAmount = Number(normalized.highestAmount);
+    normalized.highestAmount = Number.isFinite(highestAmount)
+      ? Math.max(0, highestAmount)
+      : 0;
+    state.phase5.materials[id] = normalized;
+  });
+
   // 旧IDに記録された通常遺跡敵の討伐を、ボスとは分離した通常敵IDへ移行する。
   const legacyRuinsGuardian = state.phase5.monsters["ancient-guardian"];
   if (legacyRuinsGuardian) {
