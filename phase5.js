@@ -415,7 +415,10 @@ function phase5RegisterDiscoveries() {
     state.phase5.discoveries.push("ancient-technology");
   }
 
-  if ((state.phase4?.defeatedBosses || []).length >= 1 &&
+  const hasDefeatedPhase4Boss = PHASE4_BOSSES.some(
+    boss => (state.phase4?.defeatedBosses || []).includes(boss.id)
+  );
+  if (hasDefeatedPhase4Boss &&
       !state.phase5.discoveries.includes("ancient-ruins")) {
     state.phase5.discoveries.push("ancient-ruins");
   }

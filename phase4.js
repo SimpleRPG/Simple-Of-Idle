@@ -982,10 +982,13 @@ function phase4RenderBosses() {
   root.innerHTML = bosses.join("") + raids.join("");
 
   const active = state.phase4.activeActivity;
+  const defeatedCount = PHASE4_BOSSES.filter(
+    boss => state.phase4.defeatedBosses.includes(boss.id)
+  ).length;
   document.getElementById("phase4BossStatus").textContent =
     active?.type === "boss" ? "ボス戦中" :
     active?.type === "raid" ? "レイド中" :
-    state.phase4.defeatedBosses.length ? `${state.phase4.defeatedBosses.length}体撃破` : "未挑戦";
+    defeatedCount ? `${defeatedCount}体撃破` : "未挑戦";
 }
 
 function phase4RenderResearch() {
