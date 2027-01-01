@@ -149,10 +149,21 @@ function phase3Init() {
     state.phase3.lastProcessedAt = state.lastSavedAt || Date.now();
   }
 
+  const savedResources = state.phase3.resources &&
+    typeof state.phase3.resources === "object" &&
+    !Array.isArray(state.phase3.resources)
+    ? state.phase3.resources
+    : {};
   state.phase3.resources = {
     ...clone(PHASE3_DEFAULT.resources),
-    ...(state.phase3.resources || {})
+    ...savedResources
   };
+  Object.entries(state.phase3.resources).forEach(([id, value]) => {
+    const amount = Number(value);
+    state.phase3.resources[id] = Number.isFinite(amount)
+      ? Math.max(0, amount)
+      : 0;
+  });
 
   state.phase3.produced = {
     ...clone(PHASE3_DEFAULT.produced),
@@ -195,16 +206,29 @@ function phase3WarehouseCapacity() {
   return base;
 }
 
+function phase3ResourceStorageAmount(resources = state.phase3?.resources || {}) {
+  return Object.values(resources).reduce((sum, value) => {
+    const amount = Number(value);
+    return sum + (Number.isFinite(amount) ? Math.max(0, amount) : 0);
+  }, 0);
+}
+
 function phase3UsedStorage() {
-  const resources = state.phase3.resources;
-  return Object.values(resources).reduce((sum, value) => sum + Math.max(0, Math.floor(value)), 0);
+  return phase3ResourceStorageAmount();
 }
 
 function phase3AddResource(id, amount) {
-  if (!state.phase3.resources[id]) state.phase3.resources[id] = 0;
+  const current = Number(state.phase3.resources[id]);
+  state.phase3.resources[id] = Number.isFinite(current)
+    ? Math.max(0, current)
+    : 0;
 
+  const requested = Number(amount);
   const free = Math.max(0, phase3WarehouseCapacity() - phase3UsedStorage());
-  const accepted = Math.min(Math.max(0, amount), free);
+  const accepted = Math.min(
+    Number.isFinite(requested) ? Math.max(0, requested) : 0,
+    free
+  );
 
   state.phase3.resources[id] += accepted;
   return accepted;
@@ -383,12 +407,12 @@ function phase3CanStoreCraftOutput(recipe) {
       multiplier;
     if (requested <= 0) continue;
 
-    if (!resources[id]) resources[id] = 0;
+    const current = Number(resources[id]);
+    resources[id] = Number.isFinite(current)
+      ? Math.max(0, current)
+      : 0;
 
-    const used = Object.values(resources).reduce(
-      (sum, value) => sum + Math.max(0, Math.floor(Number(value) || 0)),
-      0
-    );
+    const used = phase3ResourceStorageAmount(resources);
     const free = Math.max(0, capacity - used);
     const accepted = Math.min(requested, free);
 
@@ -592,7 +616,7 @@ function phase3RenderResources() {
   `).join("");
 
   document.getElementById("warehouseCapacity").textContent =
-    `${phase3UsedStorage().toLocaleString()} / ${phase3WarehouseCapacity().toLocaleString()}`;
+    `${Math.floor(phase3UsedStorage()).toLocaleString()} / ${phase3WarehouseCapacity().toLocaleString()}`;
 }
 
 function phase3RecipeHTML(recipe) {
