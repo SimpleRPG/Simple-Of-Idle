@@ -1056,8 +1056,8 @@ function phase4RenderUnknown() {
           entry.name,
           entry.icon,
           entry.description,
-          `<span class="phase4-chip">${discovered ? "発見済み" : "発見可能"}</span>`,
-          `<button class="small-button" data-phase4-action="unknown" data-id="${entry.id}" ${discovered ? "disabled" : ""}>${discovered ? "発見済み" : "発見する"}</button>`
+          `<span class="phase4-chip">${discovered ? "発見済み" : "発見候補"}</span>`,
+          ""
         );
       }).join("")
     : `<div class="phase4-card locked"><div><strong>🔒 未知領域</strong><small>研究と冒険者の成長を進めると発見候補が現れます。</small></div></div>`;
@@ -1101,7 +1101,6 @@ document.addEventListener("click", event => {
     if (action === "boss") phase4BossStart(id);
     if (action === "raid") phase4RaidStart(id);
     if (action === "research") phase4ResearchStart(id);
-    if (action === "unknown") phase4DiscoverUnknown(id);
 
     phase4Render();
     saveState();
@@ -1128,6 +1127,6 @@ runErrorSafeOperation("Phase 4", "初期化・既存戦闘接続・初期描画"
       phase4ProcessOffline();
       phase4Render();
       saveState();
-    }, { pauseWhileErrorModal: true });
+    }, { pauseWhileErrorModal: true, pauseWhenHidden: true });
   }, 10000);
 }, { retryPageReloadOnModal: true });

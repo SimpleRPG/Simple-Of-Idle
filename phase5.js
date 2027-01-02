@@ -411,7 +411,7 @@ function phase5RegisterDiscoveries() {
   }
 
   const research = state.phase4?.researchLevels || {};
-  if (research["ancient-technology"] && !state.phase5.discoveries.includes("ancient-technology")) {
+  if (research["ancient-study"] && !state.phase5.discoveries.includes("ancient-technology")) {
     state.phase5.discoveries.push("ancient-technology");
   }
 
@@ -926,6 +926,6 @@ runErrorSafeOperation("Phase 5", "初期化・既存処理接続・初期描画"
       phase5UpdateCollectionBonus();
       phase5Render();
       saveState();
-    }, { pauseWhileErrorModal: true });
+    }, { pauseWhileErrorModal: true, pauseWhenHidden: true });
   }, 10000);
 }, { retryPageReloadOnModal: true });

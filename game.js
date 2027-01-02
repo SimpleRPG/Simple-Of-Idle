@@ -276,6 +276,9 @@ let errorSafeOperationPending = false;
 function runErrorSafeOperation(phase, operation, file, callback, options = {}) {
   const handler = window.SimpleIdleErrorHandler;
 
+  // 非表示中の定期処理は、復帰時の経過時間処理に委ねる。
+  if (options.pauseWhenHidden && document.visibilityState !== "visible") return;
+
   // 非同期操作中は、別操作に発生元・処理名・再試行先を上書きさせない。
   if (errorSafeOperationPending) return;
 
@@ -1638,7 +1641,7 @@ window.addEventListener("load", () => {
     showOfflineReport(startupOffline);
     setInterval(() => {
       runErrorSafeOperation("ゲーム進行", "定期戦闘・自動保存・ホーム描画", "game.js", tick, {
-        pauseWhileErrorModal: true
+        pauseWhileErrorModal: true, pauseWhenHidden: true
       });
     }, TICK_MS);
   });

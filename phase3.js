@@ -716,6 +716,6 @@ runErrorSafeOperation("Phase 3", "初期化・初期描画", "phase3.js", () => 
       phase3ProcessOffline();
       phase3Render();
       saveState();
-    }, { pauseWhileErrorModal: true });
+    }, { pauseWhileErrorModal: true, pauseWhenHidden: true });
   }, 10000);
 }, { retryPageReloadOnModal: true });

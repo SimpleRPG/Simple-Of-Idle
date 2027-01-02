@@ -809,6 +809,6 @@ runErrorSafeOperation("Phase 6", "初期化・恒久効果接続・初期描画"
       phase6RefreshUnlocks();
       phase6Render();
       saveState();
-    }, { pauseWhileErrorModal: true });
+    }, { pauseWhileErrorModal: true, pauseWhenHidden: true });
   }, 10000);
 }, { retryPageReloadOnModal: true });

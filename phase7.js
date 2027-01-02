@@ -1732,6 +1732,6 @@ runErrorSafeOperation("Phase 7", "初期化・既存システム接続・初期�
       phase7RefreshCollections();
       phase7Render();
       saveState();
-    }, { pauseWhileErrorModal: true });
+    }, { pauseWhileErrorModal: true, pauseWhenHidden: true });
   }, 10000);
 }, { retryPageReloadOnModal: true });
