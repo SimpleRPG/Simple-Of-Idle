@@ -11,7 +11,6 @@
   let modal = null;
   let lastPayload = null;
   let lastKey = "";
-  let lastAt = 0;
   let retryAction = null;
 
   function screen() {
@@ -217,13 +216,10 @@
     const value = normalize(error);
     const key = value.name + "|" + value.message + "|" +
       (meta.file || context.file || value.file || "");
-    const now = Date.now();
-
     const modalVisible = Boolean(modal && !modal.hidden);
-    if (key === lastKey && now - lastAt < 1500 && modalVisible) return;
+    if (key === lastKey && modalVisible) return;
 
     lastKey = key;
-    lastAt = now;
 
     show(value, {
       ...context,
