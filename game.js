@@ -440,6 +440,9 @@ function parseSave(raw) {
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
     throw new Error("invalid save payload");
   }
+  if (saved.version !== 2) {
+    throw new Error(`unsupported save version: ${saved.version ?? "missing"}`);
+  }
 
   return normalizeSavedState(saved);
 }
@@ -507,8 +510,17 @@ function saveState() {
 
   try {
     const previous = localStorage.getItem(SAVE_KEY);
+    const isValidV2Save = raw => {
+      if (!raw) return false;
+      try {
+        return Boolean(parseSave(raw));
+      } catch {
+        return false;
+      }
+    };
 
-    if (!recoveredFromBackup && previous) {
+    const previousIsValid = !recoveredFromBackup && isValidV2Save(previous);
+    if (previousIsValid) {
       localStorage.setItem(SAVE_BACKUP_KEY, previous);
     }
 
@@ -517,6 +529,8 @@ function saveState() {
     if (recoveredFromBackup) {
       localStorage.setItem(SAVE_BACKUP_KEY, serialized);
       recoveredFromBackup = false;
+    } else if (!isValidV2Save(localStorage.getItem(SAVE_BACKUP_KEY))) {
+      localStorage.setItem(SAVE_BACKUP_KEY, serialized);
     }
 
     state.lastSavedAt = savedAt;

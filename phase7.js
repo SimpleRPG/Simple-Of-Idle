@@ -729,9 +729,43 @@ function phase7Craft(id) {
   phase7RefreshCollections();
 }
 
+function phase7DungeonClearRecorded(dungeon) {
+  if (!dungeon) return false;
+
+  const phase7Cleared = Array.isArray(state.phase7?.clearedDungeons) &&
+    state.phase7.clearedDungeons.includes(dungeon.id);
+  const phase4Cleared = Boolean(
+    state.phase4?.clearedDungeons?.[`phase7:${dungeon.id}`]
+  );
+
+  return phase7Cleared || phase4Cleared;
+}
+
+function phase7SyncDungeonClearRecord(dungeon) {
+  if (!phase7DungeonClearRecorded(dungeon)) return false;
+
+  if (!Array.isArray(state.phase7.clearedDungeons)) {
+    state.phase7.clearedDungeons = [];
+  }
+  if (!state.phase7.clearedDungeons.includes(dungeon.id)) {
+    state.phase7.clearedDungeons.push(dungeon.id);
+  }
+
+  if (
+    !state.phase4?.clearedDungeons ||
+    typeof state.phase4.clearedDungeons !== "object" ||
+    Array.isArray(state.phase4.clearedDungeons)
+  ) {
+    state.phase4.clearedDungeons = {};
+  }
+  state.phase4.clearedDungeons[`phase7:${dungeon.id}`] = true;
+  return true;
+}
+
 function phase7ClearDungeon(id) {
   const dungeon = PHASE7_DUNGEONS.find(item => item.id === id);
-  if (!dungeon || state.phase7.clearedDungeons.includes(id)) return;
+  if (!dungeon) return;
+  if (phase7SyncDungeonClearRecord(dungeon)) return;
   if (!phase4CanStartActivity()) return;
   if (!dungeon.requirement()) return;
 
@@ -825,10 +859,24 @@ function phase7ProcessActivity(seconds) {
       return;
     }
 
-    state.phase4.dungeonProgress +=
-      units * Math.max(1, power / 35);
+    if (phase7SyncDungeonClearRecord(dungeon)) {
+      state.phase4.dungeonProgress = 0;
+      state.phase4.activeActivity = null;
+      state.phase4.mode = "map";
+      return;
+    }
 
-    if (state.phase4.dungeonProgress >= dungeon.floors) {
+    const savedProgress = Number(state.phase4.dungeonProgress);
+    const current = Number.isFinite(savedProgress) &&
+      savedProgress >= 0 &&
+      savedProgress < dungeon.floors
+      ? savedProgress
+      : 0;
+    const next = current +
+      units * Math.max(1, power / 35);
+    state.phase4.dungeonProgress = next;
+
+    if (next >= dungeon.floors) {
       state.phase4.dungeonProgress = 0;
 
       if (!state.phase7.clearedDungeons.includes(dungeon.id)) {
@@ -1446,13 +1494,17 @@ function phase7RenderDungeons() {
   const root = document.getElementById("phase7DungeonList");
   if (!root) return;
 
+  PHASE7_DUNGEONS.forEach(phase7SyncDungeonClearRecord);
+  const clearedCount = PHASE7_DUNGEONS.filter(
+    phase7DungeonClearRecorded
+  ).length;
   document.getElementById("phase7DungeonStatus").textContent =
-    `${state.phase7.clearedDungeons.length} / ${PHASE7_DUNGEONS.length}`;
+    `${clearedCount} / ${PHASE7_DUNGEONS.length}`;
 
   const active = state.phase4?.activeActivity;
 
   root.innerHTML = PHASE7_DUNGEONS.map(dungeon => {
-    const cleared = state.phase7.clearedDungeons.includes(dungeon.id);
+    const cleared = phase7DungeonClearRecorded(dungeon);
     const available = dungeon.requirement();
     const running =
       active?.type === "phase7-dungeon" &&

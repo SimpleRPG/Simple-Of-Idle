@@ -706,9 +706,16 @@ function phase4ProcessActivity(seconds) {
       return;
     }
 
-    state.phase4.dungeonProgress += units * Math.max(1, power / 35);
+    const savedProgress = Number(state.phase4.dungeonProgress);
+    const current = Number.isFinite(savedProgress) &&
+      savedProgress >= 0 &&
+      savedProgress < dungeon.floors
+      ? savedProgress
+      : 0;
+    const next = current + units * Math.max(1, power / 35);
+    state.phase4.dungeonProgress = next;
 
-    if (state.phase4.dungeonProgress >= dungeon.floors) {
+    if (next >= dungeon.floors) {
       state.phase4.dungeonProgress = 0;
       state.phase4.clearedDungeons[dungeon.id] =
         (state.phase4.clearedDungeons[dungeon.id] || 0) + 1;
@@ -766,7 +773,12 @@ function phase4ProcessActivity(seconds) {
       return;
     }
 
-    const current = Number(state.phase4.raidProgress[raid.id]) || 0;
+    const savedProgress = Number(state.phase4.raidProgress[raid.id]);
+    const current = Number.isFinite(savedProgress) &&
+      savedProgress >= 0 &&
+      savedProgress < raid.hp
+      ? savedProgress
+      : 0;
     const next = Math.min(
       raid.hp,
       current + units * power * Math.max(1, state.adventurers.length / 2)
